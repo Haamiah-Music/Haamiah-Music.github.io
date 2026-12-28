@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HAAMIAH - For Parissa</title>
+  <title>HAAMIAH - Parissa</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Coda&display=swap');
 
@@ -32,14 +32,6 @@
       box-shadow: 0 4px 15px rgba(0,0,0,0.8);
     }
 
-    .btn-lyrics {
-      color: white; border: none; font-size: 20px; padding: 18px 50px;
-      border-radius: 35px; font-weight: bold; cursor: pointer;
-      text-transform: uppercase; letter-spacing: 2px;
-      background: linear-gradient(135deg, #00ced1, #008b8b);
-      box-shadow: 0 6px 20px rgba(0,0,0,0.8);
-    }
-
     .main-container { width: 100%; flex: 1; display: flex; justify-content: center; align-items: center; padding-bottom: 60px; }
 
     .player-card {
@@ -54,6 +46,7 @@
     .cover-art {
       width: 120px; height: 120px; object-fit: cover; border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.2);
+      transition: src 0.3s ease;
     }
 
     .titles { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
@@ -69,19 +62,34 @@
     }
 
     .track-item {
-      background: rgba(0, 206, 209, 0.2);
-      border: 1px solid aqua;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       padding: 12px 15px;
       border-radius: 10px;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      transition: all 0.2s ease;
+    }
+
+    .track-item:hover {
+      background: rgba(0, 255, 255, 0.1);
+      border-color: rgba(0, 255, 255, 0.4);
+    }
+
+    .track-item.active {
+      background: rgba(0, 206, 209, 0.2);
+      border-color: aqua;
     }
 
     .track-info .track-name {
       font-size: 0.95rem;
       font-weight: bold;
+      color: #fff;
+    }
+
+    .track-item.active .track-info .track-name {
       color: aqua;
     }
 
@@ -109,10 +117,6 @@
     .repeat-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 8px 15px; border-radius: 15px; cursor: pointer; font-size: 0.7rem; }
     .repeat-btn.active { background: #FF8C00; }
 
-    .lyrics-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; justify-content: center; align-items: center; }
-    .lyrics-box { background: #000; border: 2px solid aqua; border-radius: 20px; padding: 40px; max-width: 500px; width: 85%; max-height: 75vh; overflow-y: auto; text-align: center; position: relative; white-space: pre-wrap; color: #fff; line-height: 1.6; }
-    .close-btn { position: absolute; top: 15px; right: 20px; color: #FF4500; font-size: 28px; font-weight: bold; cursor: pointer; }
-
     @media (max-width: 600px) {
       .player-card { padding: 30px 15px; }
       .cover-art { width: 100px; height: 100px; }
@@ -123,7 +127,6 @@
 
   <div class="top-action-bar">
     <a href="index.html" class="btn-visit-site">To visit my website click here</a>
-    <button class="btn-lyrics" onclick="showLyrics()">Lyrics</button>
   </div>
 
   <div class="main-container">
@@ -132,22 +135,16 @@
         <img id="cover-art-target" src="images/yadet_ba_man_hast.png" alt="Cover Art" class="cover-art">
         <div class="titles">
           <h1 id="display-title">Yadet Ba Man Hast Snippet</h1>
-          <h2 id="display-subtitle">For Parissa — Exclusive Snippet</h2>
+          <h2 id="display-subtitle">Exclusive Demo Preview</h2>
         </div>
       </div>
 
+      <!-- Unified Tracklist Insertion Point -->
       <div class="tracklist-container" id="tracklist-wrapper">
-        <div class="track-item active" onclick="togglePlay()">
-          <div class="track-info">
-            <div class="track-name">1. Yadet Ba Man Hast Snippet</div>
-            <div class="track-genre">Dark Pop / Farsi Original</div>
-          </div>
-          <div class="track-status">▶</div>
-        </div>
+        <!-- Injected via JavaScript dynamically -->
       </div>
 
-      <!-- Make sure this path matches where parissa.mp3 is uploaded -->
-      <audio id="audio-player" src="music/demo/parissa.mp3" preload="metadata"></audio>
+      <audio id="audio-player" src="music/demo/parissa.mp3"></audio>
 
       <div class="controls">
         <div class="progress-container">
@@ -170,17 +167,23 @@
     </div>
   </div>
 
-  <div id="lyricsOverlay" class="lyrics-overlay" onclick="hideLyrics()">
-    <div class="lyrics-box" onclick="event.stopPropagation()">
-      <span class="close-btn" onclick="hideLyrics()">&times;</span>
-      <h3 style="color:aqua; margin-top: 0; text-transform: uppercase;" id="lyrics-title">LYRICS - Yadet Ba Man Hast Snippet</h3>
-      <div id="lyrics-display">Loading...</div>
-    </div>
-  </div>
-
   <script>
-    const AUDIO_PATH = "music/demo/parissa.mp3";
-    const LYRICS_PATH = "music/demo/lyrics-ybmh.txt";
+    if (window.location.pathname !== window.location.pathname.toLowerCase()) {
+      window.history.replaceState(null, "", window.location.pathname.toLowerCase() + window.location.search + window.location.hash);
+    }
+
+    // Single Track Data Configuration
+    const PROJECT_TRACKS = [
+      {
+        title: "Yadet Ba Man Hast Snippet",
+        subtitle: "Exclusive Demo Preview",
+        style: "Dark Pop / Farsi Original",
+        audioPath: "music/demo/parissa.mp3",
+        imagePath: "images/yadet_ba_man_hast.png"
+      }
+    ];
+
+    let currentTrackIndex = 0;
 
     const audio = document.getElementById('audio-player');
     const playBtn = document.getElementById('play-pause');
@@ -191,28 +194,73 @@
     const durationText = document.getElementById('duration');
     const repeatBtn = document.getElementById('repeat-toggle');
     const volumeSlider = document.getElementById('volume-slider');
+    
+    const displayTitle = document.getElementById('display-title');
+    const displaySubtitle = document.getElementById('display-subtitle');
+    const tracklistWrapper = document.getElementById('tracklist-wrapper');
+    const coverArtTarget = document.getElementById('cover-art-target');
 
-    audio.volume = 0.8;
+    function buildTracklistUI() {
+      tracklistWrapper.innerHTML = '';
+      PROJECT_TRACKS.forEach((track, idx) => {
+        const item = document.createElement('div');
+        item.className = `track-item ${idx === currentTrackIndex ? 'active' : ''}`;
+        item.onclick = () => loadTrack(idx);
 
-    function togglePlay() {
-      if (audio.paused) {
-        audio.play().then(() => {
-          playIcon.style.display = 'none';
-          pauseIcon.style.display = 'block';
-        }).catch(err => {
-          alert("Could not play audio from: " + AUDIO_PATH + "\nError: " + err.message);
+        item.innerHTML = `
+          <div class="track-info">
+            <div class="track-name">${track.title}</div>
+            <div class="track-genre">${track.style}</div>
+          </div>
+          <div class="track-status">${idx === currentTrackIndex ? '▶' : ''}</div>
+        `;
+        tracklistWrapper.appendChild(item);
+      });
+    }
+
+    function loadTrack(index) {
+      const wasPlaying = !audio.paused;
+      currentTrackIndex = index;
+      
+      buildTracklistUI();
+
+      displayTitle.textContent = PROJECT_TRACKS[index].title;
+      displaySubtitle.textContent = PROJECT_TRACKS[index].subtitle;
+
+      coverArtTarget.src = PROJECT_TRACKS[index].imagePath;
+      document.body.style.backgroundImage = `url('${PROJECT_TRACKS[index].imagePath}')`;
+
+      audio.src = PROJECT_TRACKS[index].audioPath;
+      audio.load();
+      
+      seekSlider.value = 0;
+      currentTimeText.textContent = "0:00";
+
+      if (wasPlaying) {
+        audio.play().catch(() => {
+          playIcon.style.display = 'block';
+          pauseIcon.style.display = 'none';
         });
       } else {
-        audio.pause();
         playIcon.style.display = 'block';
         pauseIcon.style.display = 'none';
       }
     }
 
-    playBtn.addEventListener('click', togglePlay);
+    playBtn.addEventListener('click', () => {
+      if (audio.paused) { 
+        audio.play(); 
+        playIcon.style.display = 'none'; 
+        pauseIcon.style.display = 'block'; 
+      } else { 
+        audio.pause(); 
+        playIcon.style.display = 'block'; 
+        pauseIcon.style.display = 'none'; 
+      }
+    });
 
     audio.addEventListener('timeupdate', () => {
-      if (!isNaN(audio.duration) && audio.duration > 0) {
+      if (!isNaN(audio.duration)) {
         const pos = (audio.currentTime / audio.duration) * 100;
         seekSlider.value = pos || 0;
         let mins = Math.floor(audio.currentTime / 60);
@@ -221,56 +269,25 @@
       }
     });
 
-    audio.addEventListener('ended', () => {
-      if (!audio.loop) {
-        playIcon.style.display = 'block';
-        pauseIcon.style.display = 'none';
-      }
-    });
-
-    seekSlider.addEventListener('input', () => {
-      if (!isNaN(audio.duration) && audio.duration > 0) {
-        audio.currentTime = audio.duration * (seekSlider.value / 100);
-      }
-    });
-
+    seekSlider.addEventListener('input', () => { audio.currentTime = audio.duration * (seekSlider.value / 100); });
+    
     audio.addEventListener('loadedmetadata', () => {
       let mins = Math.floor(audio.duration / 60);
       let secs = Math.floor(audio.duration % 60);
       durationText.textContent = `${mins}:${secs < 10 ? '0' + secs : secs}`;
     });
 
-    repeatBtn.addEventListener('click', () => {
-      audio.loop = !audio.loop;
-      repeatBtn.textContent = audio.loop ? 'REPEAT: ON' : 'REPEAT: OFF';
-      repeatBtn.classList.toggle('active');
+    repeatBtn.addEventListener('click', () => { 
+      audio.loop = !audio.loop; 
+      repeatBtn.textContent = audio.loop ? 'REPEAT: ON' : 'REPEAT: OFF'; 
+      repeatBtn.classList.toggle('active'); 
     });
+    
+    volumeSlider.addEventListener('input', () => { audio.volume = volumeSlider.value / 100; });
 
-    volumeSlider.addEventListener('input', () => {
-      audio.volume = volumeSlider.value / 100;
-    });
-
-    function showLyrics() {
-      document.getElementById('lyricsOverlay').style.display = 'flex';
-      document.getElementById('lyrics-display').textContent = "Loading...";
-
-      fetch(LYRICS_PATH)
-        .then(res => {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          return res.text();
-        })
-        .then(text => {
-          document.getElementById('lyrics-display').textContent = text;
-        })
-        .catch(err => {
-          document.getElementById('lyrics-display').textContent =
-            "Could not load lyrics from: " + LYRICS_PATH + " (" + err.message + ")";
-        });
-    }
-
-    function hideLyrics() {
-      document.getElementById('lyricsOverlay').style.display = 'none';
-    }
+    window.onload = () => {
+      buildTracklistUI();
+    };
   </script>
 </body>
 </html>
